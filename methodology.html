@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How TFT Rank Lab classifies final boards, estimates placement probabilities and evaluates reliability.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#151320">
+  <title>Methodology · TFT Rank Lab</title>
+  <link rel="icon" href="assets/lab-mark.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site-config.js" defer></script>
+  <script src="assets/contact.js" defer></script>
+  
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>TFT Rank Lab</span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="./">Rankings</a>
+        <a href="methodology.html" aria-current="page">Methodology</a>
+      </nav>
+      <a class="nav-dataset" href="./#dataset">Dataset details</a>
+    </div>
+  </header>
+  <main id="main" class="shell document-main">
+    <header class="document-header">
+      <h1>Methodology</h1>
+      <p>TFT Rank Lab estimates the historical placement distribution for recurring final-board compositions within each published cohort.</p>
+    </header>
+    <div class="document-layout">
+      <nav class="document-nav" aria-label="On this page">
+        <a href="#population">Cohorts and sampling</a>
+        <a href="#archetypes">Board archetypes</a>
+        <a href="#score">Placement and score</a>
+        <a href="#reliability">Reliability and dominance</a>
+        <a href="#interpretation">Interpretation</a>
+      </nav>
+      <article class="panel document">
+        <section id="population">
+          <h2>Cohorts and sampling</h2>
+          <p>For production snapshots, the local application samples players from official Riot TFT ranked ladder pages. It checks their match histories for the observation window and deduplicates eligible standard Ranked lobbies. Each accepted lobby contributes all eight final boards. The minimum seed tier describes the ladder rank observed when the sample was collected. Opponents can have a different tier, and the sample does not establish participants’ rank at match time.</p>
+          <p>Each snapshot uses a server, minimum seed tier, and UTC observation window. The analysis keeps separate cohorts for each game set and exact reported version field. A build reported by Riot may leave later hotfix boundaries unresolved. An unresolved version can cover more than one balance state.</p>
+          <p>The demonstration uses fictional lobbies, compositions and build labels. The same ranking and export code processes demo and production snapshots.</p>
+        </section>
+        <section id="archetypes">
+          <h2>Board archetypes</h2>
+          <p>The classifier discovers recurring structures using champion overlap, traits and bounded item evidence. It groups final boards without using placement outcomes. Boards with weak matches or multiple plausible assignments may remain unclassified or ambiguous. Board counts measure assigned final boards. Lobby counts measure distinct completed lobbies supporting those estimates.</p>
+        </section>
+        <section id="score">
+          <h2>Placement and competitive superiority</h2>
+          <p>A symmetric Dirichlet prior adjusts the eight observed placement counts toward a uniform distribution. The model estimates the prior concentration from earlier-to-later placement predictions, excluding the scored player’s previous boards from their calibration predictions. When the data are too sparse for calibration, the model uses a fixed fallback concentration.</p>
+          <div class="formula"><p><strong>Adjusted chance of finishing in place r</strong></p><p>(observations in place <var>r</var> + <var>α</var> / 8) / (assigned boards + <var>α</var>)</p></div>
+          <p>Expected placement weights each finish by its adjusted probability. First-place probability is the first outcome. Top-four probability sums the first four outcomes. The competitive superiority score is <strong>100 × (8 − expected placement) / 7</strong>. It gives an equal gain for each additional opponent outplaced, with 100 for a first-place certainty. The table’s default order follows this score among published compositions.</p>
+        </section>
+        <section id="reliability">
+          <h2>Reliability and dominance</h2>
+          <p>The displayed score, first-place and top-four bands are simultaneous uncertainty intervals under the model’s dependence assumptions. The model links lobbies that share any participant, including opponents. The bands also account for sensitivity to plausible reassignment of boundary boards and to the estimated prior. Dependency-adjusted support reflects how shared lobbies and players reduce the effective sample for inference.</p>
+          <p>A <strong>provisional</strong> row has a numerical estimate and insufficient precision for comparative ranks. <strong>Comparative evidence</strong> means the row meets the engine’s precision criteria. The rank range represents positions consistent with the score bands within the full comparable cohort. <strong>Supported superiority</strong> means the row’s score interval lies above those of all other observed compositions in the cohort.</p>
+          <p>One composition has estimated first-order stochastic dominance over another when its estimated chance of placing at or above each finish threshold is at least as high, with an advantage at one or more thresholds. Supported dominance requires the simultaneous cumulative bands to support those inequalities. The public dominance counts compare published compositions in the selected dataset.</p>
+          <p>The aggregate release includes at least 30 assigned boards, 20 supporting lobbies and 20 distinct participants per published composition. The engine calculates the estimates before this release filter is applied. Values are rounded for display and publication.</p>
+        </section>
+        <section id="interpretation">
+          <h2>Interpreting a snapshot</h2>
+          <p>The results describe sampled completed boards. Players who pivoted, missed key units, or never completed a composition may land in different groups. Treat the statistics as historical context when comparing options before a game. Sample coverage, selection, balance changes, and shared opponents can affect the estimates.</p>
+          <p><a href="https://developer.riotgames.com/docs/tft">Riot’s Teamfight Tactics developer documentation</a></p>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>TFT Rank Lab</span></a>
+      <nav aria-label="Legal and contact">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <span data-contact data-label="Contact"></span>
+      </nav>
+      <p class="riot-legal">TFT Rank Lab isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+    </div>
+  </footer>
+</body>
+</html>

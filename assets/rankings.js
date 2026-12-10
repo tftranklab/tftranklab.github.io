@@ -162,7 +162,6 @@
     $("rankings-content").hidden = false;
     $("hero-context").hidden = !dataset;
     $("hero-context").dataset.dataset = dataset?.id ?? "";
-    $("dataset").hidden = !dataset;
     $("dataset-results").hidden = !dataset?.compositions.length;
     $("population-empty").hidden = Boolean(dataset?.compositions.length);
     if (!dataset?.compositions.length) {
@@ -171,7 +170,9 @@
       renderDetail(null);
     }
     if (!dataset) {
-      for (const id of ["hero-build", "hero-population", "hero-window", "hero-lobbies", "dataset-metrics", "pareto-list", "frontier-optimal"]) {
+      $("dataset-description").textContent = "Choose an available snapshot to see its source and coverage.";
+      for (const id of ["hero-build", "hero-population", "hero-window", "hero-lobbies", "dataset-freshness",
+        "dataset-metrics", "pareto-list", "frontier-optimal"]) {
         $(id).replaceChildren();
       }
       return;
@@ -223,8 +224,8 @@
     if (!unit || !validIcon(unit.icon)) return null;
     const img = node("img", undefined, "champion-icon");
     img.alt = "";
-    img.width = 32;
-    img.height = 32;
+    img.width = 38;
+    img.height = 38;
     img.referrerPolicy = "no-referrer";
     img.addEventListener("error", () => img.remove(), {once: true});
     img.src = unit.icon;
@@ -317,7 +318,11 @@
     const axis = node("div", undefined, "chart-scale");
     axis.setAttribute("aria-hidden", "true");
     const maximum = Math.max(.2, Math.ceil(Math.max(...probabilities) * 5) / 5);
-    for (let i = 4; i >= 0; i--) axis.append(node("span", percent(maximum * i / 4)));
+    for (let i = 4; i >= 0; i--) {
+      const tick = node("span", undefined, "chart-tick");
+      tick.append(node("span", percent(maximum * i / 4)));
+      axis.append(tick);
+    }
     const bars = node("ol", undefined, "chart-bars");
     bars.setAttribute("role", "list");
     for (const [i, probability] of probabilities.entries()) {
@@ -333,6 +338,8 @@
       bar.setAttribute("class", "bar");
       bar.setAttribute("x", "13");
       bar.setAttribute("width", "74");
+      bar.setAttribute("rx", "18");
+      bar.setAttribute("ry", "8");
       bar.setAttribute("y", String(100 - height));
       bar.setAttribute("height", String(height));
       if (i < 4) bar.setAttribute("data-top", "");
@@ -466,6 +473,7 @@
       }
       updateFilters(null, false);
       $("load-status").textContent = "";
+      if (location.hash === "#dataset") $("dataset").scrollIntoView({block: "start"});
     } catch {
       $("rankings-content").hidden = true;
       $("hero-context").hidden = true;

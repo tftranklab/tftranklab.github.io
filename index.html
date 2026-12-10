@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore Teamfight Tactics composition rankings and placement distributions for completed ranked lobbies.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ddragon.leagueoflegends.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#151320">
   <title>Composition rankings · TFT Rank Lab</title>
   <link rel="icon" href="assets/lab-mark.png" type="image/png">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/site.css?v=2">
   <script src="assets/site-config.js" defer></script>
   <script src="assets/contact.js" defer></script>
-  <script src="assets/rankings.js" defer></script>
+  <script src="assets/dataset.js?v=2" defer></script>
+  <script src="assets/rankings.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -29,31 +30,63 @@
   <main id="main" class="shell rankings-main">
     <section class="hero" aria-labelledby="ranking-title">
       <div class="hero-copy">
-        <p id="source-tag" class="source-tag"><span class="status-dot"></span><span>Dataset preview</span></p>
+        <p id="source-tag" class="source-tag"><span class="status-dot"></span><span>Aggregate rankings</span></p>
         <h1 id="ranking-title">Composition <em>rankings</em></h1>
-        <p class="hero-description">Compare final-board archetypes by their placement distributions in completed Teamfight Tactics ranked lobbies.</p>
+        <p class="hero-description" id="hero-description-text">Compare recurring Teamfight Tactics compositions using final-board placement distributions.</p>
       </div>
       <div class="hero-context" id="hero-context" hidden>
         <div class="hero-context-head">
-          <span class="context-symbol" aria-hidden="true"></span>
           <div><p class="label">Selected dataset</p><p id="hero-build" class="hero-build"></p></div>
         </div>
         <dl>
-          <div><dt>Observed window</dt><dd id="hero-window"></dd></div>
+          <div><dt>Population</dt><dd id="hero-population"></dd></div>
+          <div><dt>Observation window</dt><dd id="hero-window"></dd></div>
           <div><dt>Ranked lobbies</dt><dd id="hero-lobbies"></dd></div>
         </dl>
       </div>
     </section>
 
     <p id="load-status" class="load-status" role="status">Loading the aggregate rankings…</p>
+    <button id="load-retry" class="text-button" type="button" hidden>Retry loading</button>
     <noscript><p class="load-status">Enable JavaScript to use filters and inspect placement distributions.</p></noscript>
 
     <div id="rankings-content" hidden>
-      <section class="filter-bar panel" aria-label="Dataset filters">
-        <label>Set and build<select id="filter-build"></select></label>
-        <label>Server<select id="filter-server"></select></label>
-        <label>Minimum seed rank<select id="filter-tier"></select></label>
-        <label>Observation window<select id="filter-window"></select></label>
+      <section class="panel filters-panel" aria-label="Dataset filters">
+        <div class="filter-bar">
+          <label>TFT set<select id="filter-set"></select></label>
+          <label>Patch or build<select id="filter-build"></select></label>
+          <label>Server<select id="filter-server"></select></label>
+          <label>Minimum seed rank<select id="filter-tier"></select></label>
+          <label>Observation window<select id="filter-window"></select></label>
+          <label>Dataset snapshot<select id="filter-snapshot"></select></label>
+        </div>
+        <div class="filter-footer">
+          <p id="filter-status" class="secondary" role="status"></p>
+          <button id="reset-dataset" class="text-button" type="button">Reset dataset filters</button>
+        </div>
+      </section>
+
+      <section id="population-empty" class="panel message-panel" aria-labelledby="empty-heading" hidden>
+        <h2 id="empty-heading">No matching dataset</h2>
+        <p id="empty-message"></p>
+        <ul id="available-datasets" aria-label="Matching alternatives"></ul>
+      </section>
+
+      <div id="dataset-results" hidden>
+      <section class="panel objective-panel" aria-labelledby="objective-heading">
+        <div>
+          <h2 id="objective-heading">Ranking objective</h2>
+          <p id="objective-description" class="secondary"></p>
+        </div>
+        <fieldset aria-describedby="objective-description">
+          <legend class="visually-hidden">Choose ranking objective</legend>
+          <label><input type="radio" name="objective" value="placement" checked> Expected placement</label>
+          <label><input type="radio" name="objective" value="first"> First place</label>
+          <label><input type="radio" name="objective" value="custom"> Custom</label>
+        </fieldset>
+        <label id="weight-control" hidden>First-place weight <output id="weight-value" for="objective-weight"></output>
+          <input id="objective-weight" type="range" min="0" max="100" value="25" step="1">
+        </label>
       </section>
 
       <div class="content-grid">
@@ -68,7 +101,8 @@
             <label class="search-control"><span class="visually-hidden">Find a composition</span><input id="comp-search" type="search" placeholder="Find a composition" autocomplete="off" maxlength="64"></label>
             <label class="evidence-control"><span class="visually-hidden">Filter by evidence</span><select id="filter-evidence">
               <option value="all">All evidence</option>
-              <option value="comparative">Comparative evidence</option>
+              <option value="comparative">Comparative or supported</option>
+              <option value="supported">Supported superiority</option>
               <option value="provisional">Provisional only</option>
             </select></label>
           </div>
@@ -78,9 +112,9 @@
               <caption class="visually-hidden">Published composition estimates. Select a composition to view its placement probabilities and uncertainty.</caption>
               <thead>
                 <tr>
-                  <th scope="col" aria-label="Score order">#</th>
+                  <th scope="col"><button type="button" data-sort="objectiveRank" aria-label="Objective rank">#</button></th>
                   <th scope="col"><button type="button" data-sort="name">Composition</button></th>
-                  <th scope="col" aria-sort="descending"><button type="button" data-sort="score">Score</button></th>
+                  <th scope="col"><button type="button" data-sort="score">Score</button></th>
                   <th scope="col"><button type="button" data-sort="expectedPlacement">Avg.</button></th>
                   <th scope="col"><button type="button" data-sort="firstPlace">1st</button></th>
                   <th scope="col"><button type="button" data-sort="topFour">Top 4</button></th>
@@ -94,12 +128,22 @@
 
         <section class="panel detail-panel" id="distribution" aria-labelledby="distribution-heading">
           <div class="detail-heading">
-            <p class="label">Placement distribution</p>
-            <h2 id="distribution-heading" tabindex="-1"></h2>
+            <p class="label">Composition details</p>
+            <h2 id="distribution-heading" tabindex="-1">Composition details</h2>
             <div id="detail-context" class="detail-context"></div>
           </div>
-          <p id="detail-empty" class="detail-empty" hidden>Select a composition to see its historical placement estimates.</p>
+          <p id="detail-empty" class="detail-empty" hidden>Select a composition to inspect its lineup and placement estimates.</p>
           <div id="detail-body" hidden>
+            <section class="lineup-detail" aria-labelledby="lineup-heading">
+              <h3 id="lineup-heading">Representative board</h3>
+              <p id="board-description" class="secondary"></p>
+              <ul id="composition-board" class="unit-list"></ul>
+              <dl id="composition-identity" class="detail-list"></dl>
+              <details id="variants-detail">
+                <summary>Composition variants</summary>
+                <ul id="composition-variants" class="variants-list"></ul>
+              </details>
+            </section>
             <figure class="distribution">
               <figcaption>Bayesian-adjusted probability by finish</figcaption>
               <div id="placement-chart" class="placement-chart"></div>
@@ -109,7 +153,24 @@
             <div class="evidence-detail">
               <h3>Statistical reliability</h3>
               <dl id="detail-evidence"></dl>
-              <p id="detail-dominance" class="secondary"></p>
+              <details id="cdf-detail">
+                <summary>Cumulative probability and uncertainty</summary>
+                <div class="cdf-scroll" role="region" aria-label="Placement thresholds" tabindex="0">
+                  <table class="small-table">
+                    <thead><tr><th scope="col">Finish</th><th scope="col">Chance</th><th scope="col">Band</th></tr></thead>
+                    <tbody id="cdf-rows"></tbody>
+                  </table>
+                </div>
+              </details>
+              <details id="dominance-detail">
+                <summary>Stochastic dominance</summary>
+                <dl id="detail-dominance" class="detail-list"></dl>
+              </details>
+              <details id="stability-detail">
+                <summary>Score rank stability</summary>
+                <p id="stability-description" class="secondary"></p>
+                <ul id="rank-stability" class="stability-list"></ul>
+              </details>
               <a href="methodology.html#reliability">How to read the evidence</a>
               <a class="mobile-table-link" href="#table-heading">Back to compositions</a>
             </div>
@@ -117,8 +178,31 @@
         </section>
       </div>
 
-      <section id="dataset" class="panel dataset-panel" aria-labelledby="dataset-heading">
+      <section class="panel frontier-panel" aria-labelledby="frontier-heading">
+        <h2 id="frontier-heading">Comparing ranking objectives</h2>
+        <p id="frontier-description" class="secondary"></p>
+        <div class="frontier-grid">
+          <div>
+            <h3>Pareto frontier</h3>
+            <p class="secondary">Published estimates with no peer better on both expected placement and first-place chance.</p>
+            <ul id="pareto-list"></ul>
+          </div>
+          <div>
+            <h3>Competitive-utility optimality frontier</h3>
+            <p class="secondary">Every lead interval and tie as first-place weight rises.</p>
+            <label class="frontier-filter">Peer group<select id="frontier-pool">
+              <option value="estimated">All published estimates</option>
+              <option value="comparative">Precision-qualified compositions</option>
+            </select></label>
+            <div id="frontier-optimal"></div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <section id="dataset" class="panel dataset-panel" aria-labelledby="dataset-heading" hidden>
         <div><h2 id="dataset-heading">Dataset details</h2><p id="dataset-description" class="secondary"></p></div>
+        <p id="dataset-freshness" class="secondary"></p>
         <dl id="dataset-metrics"></dl>
       </section>
     </div>
